@@ -124,7 +124,7 @@ FeedRead.atom = function(xml, source, callback) {
           , published: child_data(art, "published")
                     || child_data(art, "updated")
           , author:    author || default_author
-          , link:      (child_by_name(art, "feedburner:origLink") && child_by_name(art, "feedburner:origLink").children[0]) || child_by_name_attr(art, "link", "alternate").attributes.href || child_by_name(art, "link").attributes.href
+          , link:      (child_by_name(art, "feedburner:origLink") && child_by_name(art, "feedburner:origLink").children[0]) || link_href(child_by_name_attr(art, "link", "alternate")) || link_href(child_by_name(art, "link")) || ""
           , feed:      meta
           };
         if (obj.published) obj.published = new Date(obj.published);
@@ -298,9 +298,17 @@ function child_data(parent, name) {
 function child_by_name_attr(parent, name, attr) {
   var children = parent.children || [];
   for (var i = 0; i < children.length; i++) {
-    if (children[i].name == name && children[i].attributes.rel == attr) return children[i];
+    if (children[i].name != name) continue;
+    // RFC 4287: an atom:link with no `rel` means rel="alternate".
+    var rel = (children[i].attributes && children[i].attributes.rel) || "alternate";
+    if (rel == attr) return children[i];
   }
   return null;
+}
+
+// Internal: Read `href` off a link node that may be null or attribute-less.
+function link_href(node) {
+  return (node && node.attributes && node.attributes.href) || "";
 }
 
 function child_data_attr(parent, name, attr) {
